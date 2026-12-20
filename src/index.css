@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-bn: "Hind Siliguri", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-hub-bg: #0b1924;
+  --color-hub-surface: #112230;
+  --color-hub-surface-2: #152a3b;
+  --color-hub-border: #1e3a4d;
+  --color-hub-teal: #38f2e8;
+  --color-hub-teal-hover: #24dfd5;
+  --color-hub-muted: #9bb2c4;
+  --color-admin-canvas: #07111a;
+  --color-admin-shell: #0b1924;
+  --color-admin-card: #0e202e;
+  --color-admin-input: #0a1722;
+  --color-admin-secondary: #13293a;
+  --color-admin-border: #183244;
+  --color-admin-border-strong: #1f3d52;
+  --color-admin-text: #dcebf5;
+}
+
+@layer base {
+  html {
+    background-color: #0b1924;
+    color: #f1f5f9;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  html[lang="bn"] {
+    font-family: var(--font-bn);
+  }
+
+  body {
+    background-color: #0b1924;
+    color: #f1f5f9;
+    font-family: inherit;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    font-family: inherit;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes hubFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hub-rise {
+  animation: hubFadeRise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-hub-rise {
+    animation: none;
+  }
+}

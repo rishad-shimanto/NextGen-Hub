@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "SiteMainContent": {
+      "title": "SiteMainContent",
+      "description": "Editable hero, pricing, contact, footer, and section header copy for the NextGen Freelance Hub landing page.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "heroBadge": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "heroSubheadline": { "type": "string", "minLength": 1, "maxLength": 1600 },
+        "heroPrimaryCta": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroSecondaryCta": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroDuration": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroClasses": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroModeNote": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "dashboardTitle": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "dashboardSubtitle": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "dashboardReach": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dashboardReachLabel": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "dashboardRoas": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dashboardRoasLabel": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "dashboardStudents": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dashboardStudentsLabel": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "dashboardChart": { "type": "array", "description": "6 bounded monthly performance numbers" },
+        "dashboardHighlight": { "type": "string", "maxLength": 800 },
+        "pricingTitle": { "type": "string", "minLength": 1, "maxLength": 450 },
+        "pricingSubtitle": { "type": "string", "maxLength": 1000 },
+        "batchName": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "nextStartDate": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "seatsLeft": { "type": "number" },
+        "regularFee": { "type": "number" },
+        "offerFee": { "type": "number" },
+        "bookingFee": { "type": "number" },
+        "discountLabel": { "type": "string", "maxLength": 240 },
+        "installmentNote": { "type": "string", "maxLength": 900 },
+        "pricingFeatures": { "type": "array", "description": "Up to 10 included course features" },
+        "contactPhone": { "type": "string", "maxLength": 100 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "contactAddress": { "type": "string", "maxLength": 800 },
+        "facebookUrl": { "type": "string", "maxLength": 400 },
+        "youtubeUrl": { "type": "string", "maxLength": 400 },
+        "linkedinUrl": { "type": "string", "maxLength": 400 },
+        "footerCopyright": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "heroHeadline",
+        "heroSubheadline",
+        "regularFee",
+        "offerFee",
+        "bookingFee",
+        "updatedAt"
+      ]
+    },
+    "SiteCurriculum": {
+      "title": "SiteCurriculum",
+      "description": "Editable course modules, target audience cards, and key benefits.",
+      "type": "object",
+      "properties": {
+        "modulesTitle": { "type": "string", "maxLength": 500 },
+        "modulesSubtitle": { "type": "string", "maxLength": 1000 },
+        "modules": { "type": "array", "description": "Up to 12 course modules" },
+        "audienceTitle": { "type": "string", "maxLength": 500 },
+        "audience": { "type": "array", "description": "Up to 8 audience segments" },
+        "benefitsTitle": { "type": "string", "maxLength": 500 },
+        "benefitsSubtitle": { "type": "string", "maxLength": 1000 },
+        "benefits": { "type": "array", "description": "Up to 8 unique advantages" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modules", "audience", "benefits", "updatedAt"]
+    },
+    "SiteSocialProof": {
+      "title": "SiteSocialProof",
+      "description": "Editable student testimonials and frequently asked questions.",
+      "type": "object",
+      "properties": {
+        "testimonialsTitle": { "type": "string", "maxLength": 500 },
+        "testimonialsSubtitle": { "type": "string", "maxLength": 1000 },
+        "testimonials": { "type": "array", "description": "Up to 12 student reviews" },
+        "faqTitle": { "type": "string", "maxLength": 500 },
+        "faqs": { "type": "array", "description": "Up to 16 FAQ items" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testimonials", "faqs", "updatedAt"]
+    },
+    "PaymentGateway": {
+      "title": "PaymentGateway",
+      "description": "Publicly visible payment gateway configuration without any API secrets.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "type": { "type": "string", "enum": ["mobile_banking", "sslcommerz", "bank", "card"] },
+        "enabled": { "type": "boolean" },
+        "accountNumber": { "type": "string", "maxLength": 400 },
+        "accountType": { "type": "string", "maxLength": 200 },
+        "instructions": { "type": "string", "maxLength": 2000 },
+        "chargePercent": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "enabled", "sortOrder", "updatedAt"]
+    },
+    "Admission": {
+      "title": "Admission",
+      "description": "Student admission application with contact PII and payment tracking.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 20, "pattern": "^(\\+?880|0)1[3-9][0-9]{8}$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "occupation": { "type": "string", "enum": ["শিক্ষার্থী", "চাকরিজীবী", "ব্যবসায়ী", "অন্যান্য"] },
+        "classMode": { "type": "string", "enum": ["অফলাইন (সরাসরি)", "অনলাইন (লাইভ)"] },
+        "goal": { "type": "string", "enum": ["ফ্রিল্যান্সিং করা", "চাকরি পাওয়া", "নিজের ব্যবসার প্রমোশন", "স্কিল ডেভেলপমেন্ট"] },
+        "question": { "type": "string", "maxLength": 2500 },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "gatewayId": { "type": "string", "maxLength": 120 },
+        "gatewayName": { "type": "string", "maxLength": 240 },
+        "amountDue": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "transactionId": { "type": "string", "maxLength": 120 },
+        "senderNumber": { "type": "string", "maxLength": 32 },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending_verification", "verified", "failed", "refunded"] },
+        "status": { "type": "string", "enum": ["pending", "contacted", "enrolled", "cancelled"] },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "occupation",
+        "classMode",
+        "goal",
+        "referenceCode",
+        "amountDue",
+        "paidAmount",
+        "paymentStatus",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Payment ledger entry referencing an admission application.",
+      "type": "object",
+      "properties": {
+        "admissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "gatewayId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "gatewayName": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "amount": { "type": "number" },
+        "transactionId": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "senderNumber": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "failed", "refunded"] },
+        "note": { "type": "string", "maxLength": 1200 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "admissionId",
+        "referenceCode",
+        "studentName",
+        "gatewayId",
+        "gatewayName",
+        "amount",
+        "transactionId",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user profile with private contact details and role metadata.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["student", "staff", "admin"] },
+        "isActive": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authoritative RBAC role record granting admin or staff permissions.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 360 },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "assignedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "assignedBy", "createdAt", "updatedAt"]
+    },
+    "PaymentSetting": {
+      "title": "PaymentSetting",
+      "description": "Dynamic bilingual payment method display configuration (bKash, Nagad, Rocket, Bank, Card). No CVV, full card PAN, PIN, or secret API keys allowed.",
+      "type": "object",
+      "properties": {
+        "methodKey": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "nameBn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "category": { "type": "string", "enum": ["bkash", "nagad", "rocket", "bank", "card", "custom"] },
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["Personal", "Merchant", "Send Money", "Payment", "Gateway"] },
+        "accountNumber": { "type": "string", "maxLength": 200 },
+        "accountHolder": { "type": "string", "maxLength": 240 },
+        "bankName": { "type": "string", "maxLength": 240 },
+        "branchName": { "type": "string", "maxLength": 240 },
+        "routingNumber": { "type": "string", "maxLength": 120 },
+        "cardLabel": { "type": "string", "maxLength": 240 },
+        "last4": { "type": "string", "maxLength": 4 },
+        "instructionsEn": { "type": "string", "maxLength": 1800 },
+        "instructionsBn": { "type": "string", "maxLength": 3000 },
+        "extraFeePercent": { "type": "number" },
+        "minAmount": { "type": "number" },
+        "maxAmount": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "methodKey",
+        "nameEn",
+        "nameBn",
+        "category",
+        "enabled",
+        "mode",
+        "extraFeePercent",
+        "minAmount",
+        "maxAmount",
+        "sortOrder",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "PaymentSettingAuditLog": {
+      "title": "PaymentSettingAuditLog",
+      "description": "Immutable admin audit log entry recording changes to paymentSettings.",
+      "type": "object",
+      "properties": {
+        "methodId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "methodName": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "action": { "type": "string", "enum": ["created", "updated", "enabled", "disabled", "reordered", "deleted", "seeded", "reset"] },
+        "summary": { "type": "string", "maxLength": 600 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "methodId",
+        "methodName",
+        "action",
+        "summary",
+        "updatedBy",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/siteContent/main": {
+      "schema": { "$ref": "#/entities/SiteMainContent" },
+      "description": "Editable primary landing page content (hero, pricing, contact, footer)."
+    },
+    "/siteContent/curriculum": {
+      "schema": { "$ref": "#/entities/SiteCurriculum" },
+      "description": "Editable modules, target audience, and advantages."
+    },
+    "/siteContent/socialProof": {
+      "schema": { "$ref": "#/entities/SiteSocialProof" },
+      "description": "Editable testimonials and FAQ entries."
+    },
+    "/paymentGateways/{gatewayId}": {
+      "schema": { "$ref": "#/entities/PaymentGateway" },
+      "description": "Enabled public payment gateways (no private API keys)."
+    },
+    "/admissions/{admissionId}": {
+      "schema": { "$ref": "#/entities/Admission" },
+      "description": "Student admission applications (admin/staff or owner readable)."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Payment verification ledger linked to admissions."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles for role and account management."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Authoritative RBAC table for admins and staff."
+    },
+    "/paymentSettings/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentSetting" },
+      "description": "Dynamic payment method configurations (public read of enabled non-secret methods, admin-only write)."
+    },
+    "/paymentSettingsAudit/{logId}": {
+      "schema": { "$ref": "#/entities/PaymentSettingAuditLog" },
+      "description": "Immutable audit trail for paymentSettings modifications (admin-only read/create)."
+    }
+  }
+}

@@ -1,0 +1,602 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Global Helpers ────────────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'mdrishadsimanto@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isVerifiedUser() && 'role' in request.auth.token && request.auth.token.role == 'admin') ||
+        (
+          isVerifiedUser() &&
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin'
+        );
+    }
+
+    function isStaffOrAdmin() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'staff']
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPhone(val) {
+      return val is string && val.size() >= 10 && val.size() <= 20 && val.matches('^(\\+?880|0)1[3-9][0-9]{8}$');
+    }
+
+    // ─── Validation Blueprints ─────────────────────────────────────────
+    function isValidSiteMainCreate(data) {
+      return data.keys().hasAll([
+          'brandName', 'heroHeadline', 'heroSubheadline',
+          'regularFee', 'offerFee', 'bookingFee', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+          'heroPrimaryCta', 'heroSecondaryCta', 'heroDuration', 'heroClasses', 'heroModeNote',
+          'dashboardTitle', 'dashboardSubtitle', 'dashboardReach', 'dashboardReachLabel',
+          'dashboardRoas', 'dashboardRoasLabel', 'dashboardStudents', 'dashboardStudentsLabel',
+          'dashboardChart', 'dashboardHighlight',
+          'pricingTitle', 'pricingSubtitle', 'batchName', 'nextStartDate', 'seatsLeft',
+          'regularFee', 'offerFee', 'bookingFee', 'discountLabel', 'installmentNote', 'pricingFeatures',
+          'contactPhone', 'contactEmail', 'contactAddress',
+          'facebookUrl', 'youtubeUrl', 'linkedinUrl', 'footerCopyright', 'updatedAt'
+        ]) &&
+        isBoundedString(data.brandName, 1, 180) &&
+        isOptionalString(data, 'heroBadge', 500) &&
+        isBoundedString(data.heroHeadline, 1, 800) &&
+        isBoundedString(data.heroSubheadline, 1, 1600) &&
+        isOptionalString(data, 'heroPrimaryCta', 240) &&
+        isOptionalString(data, 'heroSecondaryCta', 240) &&
+        isOptionalString(data, 'heroDuration', 240) &&
+        isOptionalString(data, 'heroClasses', 240) &&
+        isOptionalString(data, 'heroModeNote', 300) &&
+        isOptionalString(data, 'dashboardTitle', 400) &&
+        isOptionalString(data, 'dashboardSubtitle', 500) &&
+        isOptionalString(data, 'dashboardReach', 120) &&
+        isOptionalString(data, 'dashboardReachLabel', 240) &&
+        isOptionalString(data, 'dashboardRoas', 120) &&
+        isOptionalString(data, 'dashboardRoasLabel', 240) &&
+        isOptionalString(data, 'dashboardStudents', 120) &&
+        isOptionalString(data, 'dashboardStudentsLabel', 240) &&
+        (!('dashboardChart' in data) || (
+          data.dashboardChart is list &&
+          data.dashboardChart.size() <= 12 &&
+          (data.dashboardChart.size() == 0 || data.dashboardChart[0] is number)
+        )) &&
+        isOptionalString(data, 'dashboardHighlight', 800) &&
+        isOptionalString(data, 'pricingTitle', 450) &&
+        isOptionalString(data, 'pricingSubtitle', 1000) &&
+        isOptionalString(data, 'batchName', 300) &&
+        isOptionalString(data, 'nextStartDate', 240) &&
+        (!('seatsLeft' in data) || (data.seatsLeft is number && data.seatsLeft >= 0 && data.seatsLeft <= 1000)) &&
+        data.regularFee is number && data.regularFee >= 0 && data.regularFee <= 500000 &&
+        data.offerFee is number && data.offerFee >= 0 && data.offerFee <= 500000 &&
+        data.bookingFee is number && data.bookingFee >= 0 && data.bookingFee <= 500000 &&
+        isOptionalString(data, 'discountLabel', 240) &&
+        isOptionalString(data, 'installmentNote', 900) &&
+        (!('pricingFeatures' in data) || (
+          data.pricingFeatures is list &&
+          data.pricingFeatures.size() <= 12 &&
+          (data.pricingFeatures.size() == 0 || data.pricingFeatures[0] is string)
+        )) &&
+        isOptionalString(data, 'contactPhone', 100) &&
+        isOptionalString(data, 'contactEmail', 200) &&
+        isOptionalString(data, 'contactAddress', 800) &&
+        isOptionalString(data, 'facebookUrl', 400) &&
+        isOptionalString(data, 'youtubeUrl', 400) &&
+        isOptionalString(data, 'linkedinUrl', 400) &&
+        isOptionalString(data, 'footerCopyright', 600) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // Validates ONLY the fields actually modified in a partial update so unrelated Hero fields never block Fee/Contact edits
+    function isValidSiteMainUpdate() {
+      let data = incoming();
+      let changed = data.diff(existing()).affectedKeys();
+      return changed.hasOnly([
+          'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+          'heroPrimaryCta', 'heroSecondaryCta', 'heroDuration', 'heroClasses', 'heroModeNote',
+          'dashboardTitle', 'dashboardSubtitle', 'dashboardReach', 'dashboardReachLabel',
+          'dashboardRoas', 'dashboardRoasLabel', 'dashboardStudents', 'dashboardStudentsLabel',
+          'dashboardChart', 'dashboardHighlight',
+          'pricingTitle', 'pricingSubtitle', 'batchName', 'nextStartDate', 'seatsLeft',
+          'regularFee', 'offerFee', 'bookingFee', 'discountLabel', 'installmentNote', 'pricingFeatures',
+          'contactPhone', 'contactEmail', 'contactAddress',
+          'facebookUrl', 'youtubeUrl', 'linkedinUrl', 'footerCopyright', 'updatedAt'
+        ]) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        (!('brandName' in changed) || isBoundedString(data.brandName, 1, 180)) &&
+        (!('heroBadge' in changed) || isBoundedString(data.heroBadge, 0, 500)) &&
+        (!('heroHeadline' in changed) || isBoundedString(data.heroHeadline, 1, 800)) &&
+        (!('heroSubheadline' in changed) || isBoundedString(data.heroSubheadline, 1, 1600)) &&
+        (!('heroPrimaryCta' in changed) || isBoundedString(data.heroPrimaryCta, 0, 240)) &&
+        (!('heroSecondaryCta' in changed) || isBoundedString(data.heroSecondaryCta, 0, 240)) &&
+        (!('heroDuration' in changed) || isBoundedString(data.heroDuration, 0, 240)) &&
+        (!('heroClasses' in changed) || isBoundedString(data.heroClasses, 0, 240)) &&
+        (!('heroModeNote' in changed) || isBoundedString(data.heroModeNote, 0, 300)) &&
+        (!('dashboardTitle' in changed) || isBoundedString(data.dashboardTitle, 0, 400)) &&
+        (!('dashboardSubtitle' in changed) || isBoundedString(data.dashboardSubtitle, 0, 500)) &&
+        (!('dashboardReach' in changed) || isBoundedString(data.dashboardReach, 0, 120)) &&
+        (!('dashboardReachLabel' in changed) || isBoundedString(data.dashboardReachLabel, 0, 240)) &&
+        (!('dashboardRoas' in changed) || isBoundedString(data.dashboardRoas, 0, 120)) &&
+        (!('dashboardRoasLabel' in changed) || isBoundedString(data.dashboardRoasLabel, 0, 240)) &&
+        (!('dashboardStudents' in changed) || isBoundedString(data.dashboardStudents, 0, 120)) &&
+        (!('dashboardStudentsLabel' in changed) || isBoundedString(data.dashboardStudentsLabel, 0, 240)) &&
+        (!('dashboardChart' in changed) || (
+          data.dashboardChart is list &&
+          data.dashboardChart.size() <= 12 &&
+          (data.dashboardChart.size() == 0 || data.dashboardChart[0] is number)
+        )) &&
+        (!('dashboardHighlight' in changed) || isBoundedString(data.dashboardHighlight, 0, 800)) &&
+        (!('pricingTitle' in changed) || isBoundedString(data.pricingTitle, 0, 450)) &&
+        (!('pricingSubtitle' in changed) || isBoundedString(data.pricingSubtitle, 0, 1000)) &&
+        (!('batchName' in changed) || isBoundedString(data.batchName, 0, 300)) &&
+        (!('nextStartDate' in changed) || isBoundedString(data.nextStartDate, 0, 240)) &&
+        (!('seatsLeft' in changed) || (data.seatsLeft is number && data.seatsLeft >= 0 && data.seatsLeft <= 1000)) &&
+        (!('regularFee' in changed) || (data.regularFee is number && data.regularFee >= 0 && data.regularFee <= 500000)) &&
+        (!('offerFee' in changed) || (data.offerFee is number && data.offerFee >= 0 && data.offerFee <= 500000)) &&
+        (!('bookingFee' in changed) || (data.bookingFee is number && data.bookingFee >= 0 && data.bookingFee <= 500000)) &&
+        (!('discountLabel' in changed) || isBoundedString(data.discountLabel, 0, 240)) &&
+        (!('installmentNote' in changed) || isBoundedString(data.installmentNote, 0, 900)) &&
+        (!('pricingFeatures' in changed) || (
+          data.pricingFeatures is list &&
+          data.pricingFeatures.size() <= 12 &&
+          (data.pricingFeatures.size() == 0 || data.pricingFeatures[0] is string)
+        )) &&
+        (!('contactPhone' in changed) || isBoundedString(data.contactPhone, 0, 100)) &&
+        (!('contactEmail' in changed) || isBoundedString(data.contactEmail, 0, 200)) &&
+        (!('contactAddress' in changed) || isBoundedString(data.contactAddress, 0, 800)) &&
+        (!('facebookUrl' in changed) || isBoundedString(data.facebookUrl, 0, 400)) &&
+        (!('youtubeUrl' in changed) || isBoundedString(data.youtubeUrl, 0, 400)) &&
+        (!('linkedinUrl' in changed) || isBoundedString(data.linkedinUrl, 0, 400)) &&
+        (!('footerCopyright' in changed) || isBoundedString(data.footerCopyright, 0, 600));
+    }
+
+    function isValidSiteCurriculum(data) {
+      return data.keys().hasAll(['modules', 'audience', 'benefits', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'modulesTitle', 'modulesSubtitle', 'modules',
+          'audienceTitle', 'audience',
+          'benefitsTitle', 'benefitsSubtitle', 'benefits',
+          'updatedAt'
+        ]) &&
+        isOptionalString(data, 'modulesTitle', 500) &&
+        isOptionalString(data, 'modulesSubtitle', 1000) &&
+        data.modules is list && data.modules.size() <= 12 &&
+        (data.modules.size() == 0 || data.modules[0] is map) &&
+        isOptionalString(data, 'audienceTitle', 500) &&
+        data.audience is list && data.audience.size() <= 8 &&
+        (data.audience.size() == 0 || data.audience[0] is map) &&
+        isOptionalString(data, 'benefitsTitle', 500) &&
+        isOptionalString(data, 'benefitsSubtitle', 1000) &&
+        data.benefits is list && data.benefits.size() <= 8 &&
+        (data.benefits.size() == 0 || data.benefits[0] is map) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidSiteSocialProof(data) {
+      return data.keys().hasAll(['testimonials', 'faqs', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'testimonialsTitle', 'testimonialsSubtitle', 'testimonials',
+          'faqTitle', 'faqs', 'updatedAt'
+        ]) &&
+        isOptionalString(data, 'testimonialsTitle', 500) &&
+        isOptionalString(data, 'testimonialsSubtitle', 1000) &&
+        data.testimonials is list && data.testimonials.size() <= 12 &&
+        (data.testimonials.size() == 0 || data.testimonials[0] is map) &&
+        isOptionalString(data, 'faqTitle', 500) &&
+        data.faqs is list && data.faqs.size() <= 16 &&
+        (data.faqs.size() == 0 || data.faqs[0] is map) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPaymentGateway(data) {
+      return data.keys().hasAll(['name', 'type', 'enabled', 'sortOrder', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'name', 'type', 'enabled', 'accountNumber', 'accountType',
+          'instructions', 'chargePercent', 'sortOrder', 'updatedAt'
+        ]) &&
+        isBoundedString(data.name, 1, 240) &&
+        data.type in ['mobile_banking', 'sslcommerz', 'bank', 'card'] &&
+        data.enabled is bool &&
+        isOptionalString(data, 'accountNumber', 400) &&
+        isOptionalString(data, 'accountType', 200) &&
+        isOptionalString(data, 'instructions', 2000) &&
+        (!('chargePercent' in data) || (data.chargePercent is number && data.chargePercent >= 0 && data.chargePercent <= 25)) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdmission(data) {
+      return data.keys().hasAll([
+          'fullName', 'phone', 'occupation', 'classMode', 'goal',
+          'referenceCode', 'amountDue', 'paidAmount', 'paymentStatus',
+          'status', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'phone', 'email', 'occupation', 'classMode', 'goal',
+          'question', 'referenceCode', 'gatewayId', 'gatewayName',
+          'amountDue', 'paidAmount', 'transactionId', 'senderNumber',
+          'paymentStatus', 'status', 'adminNotes', 'ownerId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.fullName, 2, 400) &&
+        isValidPhone(data.phone) &&
+        isOptionalString(data, 'email', 200) &&
+        data.occupation in ['শিক্ষার্থী', 'চাকরিজীবী', 'ব্যবসায়ী', 'অন্যান্য'] &&
+        data.classMode in ['অফলাইন (সরাসরি)', 'অনলাইন (লাইভ)'] &&
+        data.goal in ['ফ্রিল্যান্সিং করা', 'চাকরি পাওয়া', 'নিজের ব্যবসার প্রমোশন', 'স্কিল ডেভেলপমেন্ট'] &&
+        isOptionalString(data, 'question', 2500) &&
+        isBoundedString(data.referenceCode, 4, 32) && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+        isOptionalString(data, 'gatewayId', 120) &&
+        isOptionalString(data, 'gatewayName', 240) &&
+        data.amountDue is number && data.amountDue >= 0 && data.amountDue <= 500000 &&
+        data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 500000 &&
+        isOptionalString(data, 'transactionId', 120) &&
+        isOptionalString(data, 'senderNumber', 32) &&
+        data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'failed', 'refunded'] &&
+        data.status in ['pending', 'contacted', 'enrolled', 'cancelled'] &&
+        isOptionalString(data, 'adminNotes', 2000) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll([
+          'admissionId', 'referenceCode', 'studentName', 'gatewayId',
+          'gatewayName', 'amount', 'transactionId', 'status',
+          'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'admissionId', 'referenceCode', 'studentName', 'gatewayId',
+          'gatewayName', 'amount', 'transactionId', 'senderNumber',
+          'status', 'note', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.admissionId) &&
+        isBoundedString(data.referenceCode, 4, 32) &&
+        isBoundedString(data.studentName, 2, 400) &&
+        isBoundedString(data.gatewayId, 1, 120) &&
+        isBoundedString(data.gatewayName, 1, 240) &&
+        data.amount is number && data.amount > 0 && data.amount <= 500000 &&
+        isBoundedString(data.transactionId, 3, 120) &&
+        isOptionalString(data, 'senderNumber', 32) &&
+        data.status in ['pending_verification', 'verified', 'failed', 'refunded'] &&
+        isOptionalString(data, 'note', 1200) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['displayName', 'email', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['displayName', 'email', 'phone', 'role', 'isActive', 'notes', 'createdAt', 'updatedAt']) &&
+        isBoundedString(data.displayName, 1, 360) &&
+        isBoundedString(data.email, 3, 200) &&
+        isOptionalString(data, 'phone', 32) &&
+        data.role in ['student', 'staff', 'admin'] &&
+        data.isActive is bool &&
+        isOptionalString(data, 'notes', 1200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'role', 'assignedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'assignedBy', 'createdAt', 'updatedAt']) &&
+        isBoundedString(data.email, 3, 200) &&
+        isOptionalString(data, 'displayName', 360) &&
+        data.role in ['admin', 'staff'] &&
+        isBoundedString(data.assignedBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPaymentSetting(data) {
+      return data.keys().hasAll([
+          'methodKey', 'nameEn', 'nameBn', 'category', 'enabled', 'mode',
+          'extraFeePercent', 'minAmount', 'maxAmount', 'sortOrder',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'methodKey', 'nameEn', 'nameBn', 'category', 'enabled', 'mode',
+          'accountNumber', 'accountHolder', 'bankName', 'branchName', 'routingNumber',
+          'cardLabel', 'last4', 'instructionsEn', 'instructionsBn',
+          'extraFeePercent', 'minAmount', 'maxAmount', 'sortOrder',
+          'updatedBy', 'updatedByEmail', 'updatedAt'
+        ]) &&
+        isBoundedString(data.methodKey, 1, 64) && data.methodKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isBoundedString(data.nameEn, 1, 180) &&
+        isBoundedString(data.nameBn, 1, 240) &&
+        data.category in ['bkash', 'nagad', 'rocket', 'bank', 'card', 'custom'] &&
+        data.enabled is bool &&
+        data.mode in ['Personal', 'Merchant', 'Send Money', 'Payment', 'Gateway'] &&
+        isOptionalString(data, 'accountNumber', 200) &&
+        isOptionalString(data, 'accountHolder', 240) &&
+        isOptionalString(data, 'bankName', 240) &&
+        isOptionalString(data, 'branchName', 240) &&
+        isOptionalString(data, 'routingNumber', 120) &&
+        isOptionalString(data, 'cardLabel', 240) &&
+        (!('last4' in data) || (data.last4 is string && data.last4.matches('^[0-9]{0,4}$'))) &&
+        isOptionalString(data, 'instructionsEn', 1800) &&
+        isOptionalString(data, 'instructionsBn', 3000) &&
+        data.extraFeePercent is number && data.extraFeePercent >= 0 && data.extraFeePercent <= 25 &&
+        data.minAmount is number && data.minAmount >= 0 && data.minAmount <= 500000 &&
+        data.maxAmount is number && data.maxAmount >= data.minAmount && data.maxAmount <= 500000 &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+        isBoundedString(data.updatedBy, 1, 128) &&
+        isOptionalString(data, 'updatedByEmail', 200) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPaymentAuditLog(data) {
+      return data.keys().hasAll([
+          'methodId', 'methodName', 'action', 'summary', 'updatedBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'methodId', 'methodName', 'action', 'summary', 'updatedBy', 'updatedByEmail', 'createdAt'
+        ]) &&
+        isBoundedString(data.methodId, 1, 128) &&
+        isBoundedString(data.methodName, 1, 240) &&
+        data.action in ['created', 'updated', 'enabled', 'disabled', 'reordered', 'deleted', 'seeded', 'reset'] &&
+        isBoundedString(data.summary, 1, 600) &&
+        isBoundedString(data.updatedBy, 1, 128) &&
+        isOptionalString(data, 'updatedByEmail', 200) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    // ─── /siteContent/{docId} (Public Read, Admin Write) ───────────────
+    match /siteContent/main {
+      allow get: if true;
+      allow create: if isAdmin() && isValidSiteMainCreate(incoming());
+      allow update: if isAdmin() && isValidSiteMainUpdate();
+      allow delete: if false;
+    }
+
+    match /siteContent/curriculum {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidSiteCurriculum(incoming());
+      allow delete: if false;
+    }
+
+    match /siteContent/socialProof {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidSiteSocialProof(incoming());
+      allow delete: if false;
+    }
+
+    // ─── /paymentGateways/{gatewayId} (Public Non-Secret Read, Admin Write) ───
+    match /paymentGateways/{gatewayId} {
+      allow get: if isValidId(gatewayId);
+      allow list: if resource.data.enabled == true || isAdmin();
+      allow create: if isAdmin() && isValidId(gatewayId) && isValidPaymentGateway(incoming());
+      allow update: if isAdmin() && isValidId(gatewayId) && isValidPaymentGateway(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'type', 'enabled', 'accountNumber', 'accountType',
+          'instructions', 'chargePercent', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(gatewayId);
+    }
+
+    // ─── /admissions/{admissionId} (Public Create, Restricted PII Read) ────────
+    match /admissions/{admissionId} {
+      allow get: if isValidId(admissionId) && (
+        isStaffOrAdmin() ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isStaffOrAdmin() || (
+        isSignedIn() && resource.data.ownerId == request.auth.uid
+      );
+      allow create: if isValidId(admissionId) &&
+        isValidAdmission(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().status == 'pending' &&
+        incoming().paidAmount == 0 &&
+        incoming().paymentStatus in ['unpaid', 'pending_verification'] &&
+        (!('adminNotes' in incoming()) || incoming().adminNotes == '') &&
+        (
+          (!isSignedIn() && incoming().ownerId == '') ||
+          (isSignedIn() && incoming().ownerId == request.auth.uid)
+        );
+      allow update: if isValidId(admissionId) &&
+        isValidAdmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerId == existing().ownerId &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'phone', 'email', 'occupation', 'classMode', 'goal', 'question',
+            'gatewayId', 'gatewayName', 'amountDue', 'paidAmount', 'transactionId',
+            'senderNumber', 'paymentStatus', 'status', 'adminNotes', 'updatedAt'
+          ])) ||
+          (isStaffOrAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'adminNotes', 'updatedAt'
+          ])) ||
+          (isSignedIn() && existing().ownerId == request.auth.uid &&
+            existing().status == 'pending' &&
+            existing().paymentStatus == 'unpaid' &&
+            incoming().paymentStatus == 'pending_verification' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'gatewayId', 'gatewayName', 'transactionId', 'senderNumber', 'paymentStatus', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(admissionId);
+    }
+
+    // ─── /payments/{paymentId} (Linked Ledger, Admin Verification) ─────────────
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isStaffOrAdmin() ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isStaffOrAdmin() || (
+        isSignedIn() && resource.data.ownerId == request.auth.uid
+      );
+      allow create: if isValidId(paymentId) &&
+        isValidPaymentRecord(incoming()) &&
+        incoming().createdAt == request.time &&
+        (
+          exists(/databases/$(database)/documents/admissions/$(incoming().admissionId)) ||
+          existsAfter(/databases/$(database)/documents/admissions/$(incoming().admissionId))
+        ) &&
+        (
+          isAdmin() ||
+          (
+            incoming().status == 'pending_verification' &&
+            (
+              (!isSignedIn() && incoming().ownerId == '') ||
+              (isSignedIn() && incoming().ownerId == request.auth.uid)
+            )
+          )
+        );
+      allow update: if isAdmin() &&
+        isValidId(paymentId) &&
+        isValidPaymentRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().admissionId == existing().admissionId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'amount', 'note', 'transactionId', 'senderNumber', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // ─── /users/{userId} (PII Isolated, Zero Self-Role Escalation) ────────────
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isSignedIn() &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        (
+          incoming().role == 'student' ||
+          (isBootstrapAdmin() && incoming().role == 'admin')
+        ) &&
+        incoming().isActive == true;
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().email == existing().email &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'phone', 'role', 'isActive', 'notes', 'updatedAt'
+          ])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'phone', 'updatedAt'
+          ]))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ─── /admins/{adminId} (Authoritative RBAC Table) ─────────────────────────
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRole(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().assignedBy == request.auth.uid;
+      allow update: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRole(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().email == existing().email &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'assignedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // ─── /paymentSettings/{methodId} (Public Enabled Read, Admin Write) ───────
+    match /paymentSettings/{methodId} {
+      allow get: if isValidId(methodId) && (existing().enabled == true || isAdmin());
+      allow list: if resource.data.enabled == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(methodId) &&
+        isValidPaymentSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid;
+      allow update: if isAdmin() &&
+        isValidId(methodId) &&
+        isValidPaymentSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'methodKey', 'nameEn', 'nameBn', 'category', 'enabled', 'mode',
+          'accountNumber', 'accountHolder', 'bankName', 'branchName', 'routingNumber',
+          'cardLabel', 'last4', 'instructionsEn', 'instructionsBn',
+          'extraFeePercent', 'minAmount', 'maxAmount', 'sortOrder',
+          'updatedBy', 'updatedByEmail', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(methodId);
+    }
+
+    // ─── /paymentSettingsAudit/{logId} (Immutable Admin Audit Trail) ───────────
+    match /paymentSettingsAudit/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidPaymentAuditLog(incoming()) &&
+        incoming().updatedBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

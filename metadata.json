@@ -1,0 +1,6 @@
+{
+  "name": "NextGen Freelance Hub — ডিজিটাল মার্কেটিং কোর্স",
+  "description": "NextGen Freelance Hub-এর প্র্যাকটিক্যাল ডিজিটাল মার্কেটিং কোর্সে ভর্তি আবেদন, কোর্স মডিউল, পেমেন্ট গেটওয়ে এবং সম্পূর্ণ এডিটেবল অ্যাডমিন প্যানেল।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
